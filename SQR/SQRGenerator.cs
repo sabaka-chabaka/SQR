@@ -12,6 +12,8 @@ public class SQRGenerator
     /// <returns>Bytes of image</returns>
     public byte[] Generate(byte[] bytes)
     {
+        ArgumentNullException.ThrowIfNull(bytes);
+
         var gridSize = CalculateRequiredGridSize(bytes.Length);
 
         var matrix = new bool[gridSize, gridSize];
@@ -27,10 +29,9 @@ public class SQRGenerator
         matrix[gridSize - 2, gridSize - 1] = true;
         matrix[gridSize - 2, gridSize - 2] = true;
 
-        var lengthBits = Convert.ToString(bytes.Length, 2).PadLeft(8, '0');
-        for (var i = 0; i < 8; i++)
+        for (var i = 0; i < 32; i++)
         {
-            matrix[1, i + 1] = lengthBits[i] == '1';
+            matrix[1, i + 1] = ((bytes.Length >> (31 - i)) & 1) == 1;
         }
 
         var dataBits = new List<bool>();
@@ -57,13 +58,13 @@ public class SQRGenerator
 
     private static int CalculateRequiredGridSize(int bytesCount)
     {
-        int requiredBits = bytesCount * 8;
+        long requiredBits = (long)bytesCount * 8;
 
-        int size = 11;
+        int size = 33;
 
         while (true)
         {
-            int availableBits = (size - 2) * (size - 1) - 4;
+            long availableBits = (long)(size - 2) * (size - 1) - 4;
 
             if (availableBits >= requiredBits)
             {

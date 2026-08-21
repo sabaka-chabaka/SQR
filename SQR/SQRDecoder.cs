@@ -67,12 +67,17 @@ public class SQRDecoder
         }
 
         var length = 0;
-        for (var i = 0; i < 8; i++)
+        for (var i = 0; i < 32; i++)
         {
             if (matrix[1, i + 1])
             {
-                length |= 1 << (7 - i);
+                length |= 1 << (31 - i);
             }
+        }
+
+        if (length < 0)
+        {
+            throw new FormatException("Invalid payload length.");
         }
 
         var totalBits = length * 8;
@@ -128,13 +133,13 @@ public class SQRDecoder
         if (blackRun > 0)
         {
             var candidateGridSize = (int)Math.Round((double)height / blackRun);
-            if (candidateGridSize >= 11 && IsValidGrid(bitmap, candidateGridSize))
+            if (candidateGridSize >= 33 && IsValidGrid(bitmap, candidateGridSize))
             {
                 return candidateGridSize;
             }
         }
 
-        for (var candidateGridSize = 11; candidateGridSize <= Math.Min(width, height); candidateGridSize++)
+        for (var candidateGridSize = 33; candidateGridSize <= Math.Min(width, height); candidateGridSize++)
         {
             if (IsValidGrid(bitmap, candidateGridSize))
             {
@@ -177,8 +182,8 @@ public class SQRDecoder
             return false;
         }
 
-        // Verify row 1 padding after 8-bit metadata (cols 9..gridSize-1 must be white)
-        for (var c = 9; c < gridSize; c++)
+        // Verify row 1 padding after 32-bit metadata (cols 33..gridSize-1 must be white)
+        for (var c = 33; c < gridSize; c++)
         {
             if (IsBlack(bitmap.GetPixel((int)((c + 0.5) * cellWidth), (int)((1 + 0.5) * cellHeight))))
             {
